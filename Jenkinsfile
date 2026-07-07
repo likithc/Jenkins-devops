@@ -31,10 +31,13 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
+       stage('Deploy') {
             steps {
-                echo 'Clearing any pre-existing containers to prevent naming conflicts...'
-                // Crucial fix: Ensures old or stuck containers from manual tests/failed builds are removed first
+                echo 'Wiping out any existing containers named task-tracker-app globally...'
+                // This ignores errors if the container doesn't exist, but forces removal if it does!
+                sh 'docker rm -f task-tracker-app || true'
+                
+                echo 'Clearing any pre-existing project stacks...'
                 sh 'docker compose down'
                 
                 echo 'Spawning isolated production stacks through Docker Compose...'
