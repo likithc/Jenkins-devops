@@ -24,23 +24,10 @@ pipeline {
             }
         }
 
-       stage('Deploy') {
+        stage('Deploy') {
             steps {
-HEAD
                 sh 'docker rm -f task-tracker-app || true'
                 sh 'docker compose down && docker compose up -d --build'
-                echo 'Wiping out any existing containers named task-tracker-app globally...'
-                // This ignores errors if the container doesn't exist, but forces removal if it does!
-                
-                
-                echo 'Clearing any pre-existing project stacks...'
-                sh 'docker compose down'
-                
-                echo 'Spawning isolated production stacks through Docker Compose...'
-                sh 'docker compose up -d --build'
-                
-                echo 'Awaiting container node transitions to green/healthy status...'
-
                 sh '''
                     attempt=1
                     while [ $attempt -le 6 ] && ! docker ps | grep task-tracker-app | grep -q "(healthy)"; do
