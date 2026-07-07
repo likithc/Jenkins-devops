@@ -19,7 +19,6 @@ pipeline {
         stage('Install Dependencies & Run Tests') {
             steps {
                 echo 'Installing testing dependencies and executing verification units...'
-                // Uses standard npm install since package-lock isn't used
                 sh 'npm install'
                 sh 'npm test'
             }
@@ -34,12 +33,14 @@ pipeline {
 
         stage('Deploy') {
             steps {
+                echo 'Clearing any pre-existing containers to prevent naming conflicts...'
+                // Crucial fix: Ensures old or stuck containers from manual tests/failed builds are removed first
+                sh 'docker compose down'
+                
                 echo 'Spawning isolated production stacks through Docker Compose...'
-                // Launches the stack in detached background mode
                 sh 'docker compose up -d --build'
                 
                 echo 'Awaiting container node transitions to green/healthy status...'
-                // Polls the docker container health check we wrote into docker-compose
                 sh '''
                     attempt=1
                     until [ $attempt -gt 6 ] || docker ps | grep task-tracker-app | grep -q "(healthy)"; do
@@ -74,11 +75,11 @@ pipeline {
     post {
         always {
             echo 'Initiating post-build lifecycle purging loops...'
-            // Drops containers to keep the host clean
+            // Drops the running workspace container to prevent background hanging resources
             sh 'docker compose down'
-            // Purges dangling image layers to save disk space
+            // Purges dangling image layers to save host storage space
             sh 'docker image prune -f'
-            // Wipes the workspace directory on the executor node
+            // Clears Jenkins local execution workspace files
             cleanWs()
         }
     }
